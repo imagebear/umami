@@ -94,7 +94,7 @@ export async function POST(request: Request) {
     );
 
     // Bot check
-    if (!process.env.DISABLE_BOT_CHECK && isbot(userAgent)) {
+    if (!process.env.DISABLE_BOT_CHECK && (isbot(userAgent) || screen === '0x0')) {
       return json({ beep: 'boop' });
     }
 

@@ -375,6 +375,38 @@ type MetricEntry = PerformanceEntry & {
     return dnt === 1 || dnt === '1' || dnt === 'yes';
   };
 
+  const isAutomatedBrowser = (): boolean => {
+    const nav = window.navigator as Navigator & {
+      webdriver?: boolean;
+      languages?: readonly string[];
+    };
+    const win = window as unknown as Record<string, unknown>;
+
+    if (nav.webdriver === true) return true;
+    if (
+      win.__playwright ||
+      win.__pw_manual ||
+      win._phantom ||
+      win.callPhantom ||
+      win.__nightmare ||
+      win.domAutomation ||
+      win.domAutomationController
+    ) {
+      return true;
+    }
+    if (!width || !height) return true;
+    if (Array.isArray(nav.languages) && nav.languages.length === 0) return true;
+
+    return false;
+  };
+
+  const isMobileDevice = (): boolean => {
+    const ua = window.navigator.userAgent || '';
+    const nav = window.navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+    if (nav.userAgentData?.mobile) return true;
+    return /Android|iPhone|iPad|iPod|Mobile|Tablet|IEMobile|Opera Mini/i.test(ua);
+  };
+
   /* Event handlers */
 
   const trackUrlChange = (url?: string | URL | null) => {
@@ -482,6 +514,7 @@ type MetricEntry = PerformanceEntry & {
   const trackingDisabled = () =>
     disabled ||
     !website ||
+    isAutomatedBrowser() ||
     localStorage?.getItem('umami.disabled') ||
     (window.name === 'umami.disabled' && top !== window) ||
     (domain && !domains.includes(hostname)) ||
@@ -529,10 +562,30 @@ type MetricEntry = PerformanceEntry & {
     } catch {}
   };
 
+  const trackInitialPageview = () => {
+    if (referrer || isMobileDevice()) {
+      track();
+      return;
+    }
+
+    let fired = false;
+    const events = ['pointermove', 'scroll', 'keydown', 'click', 'touchstart'] as const;
+    const onInteract = () => {
+      if (fired) return;
+      fired = true;
+      events.forEach(event => window.removeEventListener(event, onInteract, true));
+      track();
+    };
+
+    events.forEach(event =>
+      window.addEventListener(event, onInteract, { capture: true, passive: true }),
+    );
+  };
+
   const init = () => {
     if (!initialized) {
       initialized = true;
-      if (autoPageview) track();
+      if (autoPageview) trackInitialPageview();
       handlePathChanges();
       handleClicks();
       if (perf) initPerformance();
