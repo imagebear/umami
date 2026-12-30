@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { fromZonedTime } from 'date-fns-tz';
+import { DEFAULT_PAGE_SIZE } from '@/lib/constants';
 import { parseDateRange } from '@/lib/date';
 import { canViewBatchWebsites } from '@/permissions/website';
 import { parseRequest, resolvePeriodDateRange } from '@/lib/request';
@@ -11,7 +12,7 @@ const schema = withPeriodDateRange({
   ids: z
     .string()
     .transform(value => value.split(',').map(item => item.trim()).filter(Boolean))
-    .pipe(z.array(z.uuid()).min(1).max(20)),
+    .pipe(z.array(z.uuid()).min(1).max(DEFAULT_PAGE_SIZE)),
   startAt: z.coerce.number().int().optional(),
   endAt: z.coerce.number().int().optional(),
   timezone: timezoneParam.optional(),

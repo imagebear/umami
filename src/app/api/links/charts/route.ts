@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { fromZonedTime } from 'date-fns-tz';
-import { EVENT_TYPE } from '@/lib/constants';
+import { DEFAULT_PAGE_SIZE, EVENT_TYPE } from '@/lib/constants';
 import { parseDateRange } from '@/lib/date';
 import { parseRequest } from '@/lib/request';
 import { json } from '@/lib/response';
@@ -12,7 +12,7 @@ const schema = z.object({
   ids: z
     .string()
     .transform(value => value.split(',').map(item => item.trim()).filter(Boolean))
-    .pipe(z.array(z.uuid()).min(1).max(20)),
+    .pipe(z.array(z.uuid()).min(1).max(DEFAULT_PAGE_SIZE)),
   startAt: z.coerce.number().int().optional(),
   endAt: z.coerce.number().int().optional(),
   timezone: timezoneParam.optional(),

@@ -7,7 +7,12 @@ export interface WebsiteListChartsResponse {
   data: Record<string, WebsiteListChartData>;
 }
 
-function useListChartsQuery(queryKey: string, path: string, idsInput: string[]) {
+function useListChartsQuery(
+  queryKey: string,
+  path: string,
+  idsInput: string[],
+  params?: { period?: string },
+) {
   const { get, useQuery } = useApi();
   const { timezone, canonicalizeTimezone } = useTimezone();
 
@@ -16,21 +21,23 @@ function useListChartsQuery(queryKey: string, path: string, idsInput: string[]) 
     [idsInput],
   );
   const resolvedTimezone = canonicalizeTimezone(timezone);
+  const period = params?.period;
 
   return useQuery<WebsiteListChartsResponse>({
-    queryKey: [queryKey, { ids, timezone: resolvedTimezone }],
+    queryKey: [queryKey, { ids, timezone: resolvedTimezone, period }],
     queryFn: () =>
       get(path, {
         ids: ids.join(','),
         timezone: resolvedTimezone,
+        ...(period ? { period } : {}),
       }),
     enabled: ids.length > 0,
-    staleTime: 5 * 60 * 1000,
+    staleTime: period === 'today' ? 60 * 1000 : 5 * 60 * 1000,
   });
 }
 
-export function useWebsiteListChartsQuery(websiteIds: string[]) {
-  return useListChartsQuery('websites:list:charts', '/websites/charts', websiteIds);
+export function useWebsiteListChartsQuery(websiteIds: string[], params?: { period?: string }) {
+  return useListChartsQuery('websites:list:charts', '/websites/charts', websiteIds, params);
 }
 
 export function useLinkListChartsQuery(linkIds: string[]) {
